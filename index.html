@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="GymTrack"/>
+<meta name="theme-color" content="#4f6266"/>
+<title>GymTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --sage:       #4f6266;
+  --sage-light: #a8bcc1;
+  --sage-pale:  #d2e6eb;
+  --sage-ghost: #f0f6f7;
+  --cardio:     #d9ead3;
+  --cardio-d:   #b8d4af;
+  --cal:        #d6e4e5;
+  --cal-d:      #b8ced0;
+  --prot:       #fce4d6;
+  --prot-d:     #f4ccbb;
+  --steps:      #e3dffd;
+  --steps-d:    #c9c3f0;
+  --meas:       #fff1dc;
+  --meas-d:     #f4e3c4;
+  --avg:        #c8b6a6;
+  --trained:    #d4edbc;
+  --rest:       #fff8ee;
+  --surface:    #fbf9f9;
+  --surface-2:  #f5f3f3;
+  --surface-3:  #efeded;
+  --outline:    #e8e6e6;
+  --text:       #1b1c1c;
+  --text-2:     #424849;
+  --text-3:     #727879;
+  --white:      #ffffff;
+  --radius:     14px;
+  --radius-sm:  8px;
+  --shadow:     0 2px 12px rgba(0,0,0,0.06);
+  --shadow-lg:  0 8px 32px rgba(0,0,0,0.10);
+}
+
+html,body{height:100%;background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;overflow:hidden;}
+
+/* ── App Shell ── */
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;}
+
+/* ── Top Bar ── */
+.topbar{
+  background:var(--sage);
+  padding:env(safe-area-inset-top,0) 0 0;
+  flex-shrink:0;
+  position:relative;
+}
+.topbar-inner{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px;
+}
+.topbar h1{
+  font-family:'Manrope',sans-serif;font-weight:800;font-size:18px;
+  color:white;letter-spacing:-0.02em;
+}
+.topbar-sub{font-size:11px;color:rgba(255,255,255,0.6);font-weight:500;margin-top:1px;}
+.topbar-right{display:flex;gap:8px;align-items:center;}
+.icon-btn{
+  width:36px;height:36px;border-radius:50%;
+  background:rgba(255,255,255,0.12);border:none;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:white;font-size:18px;transition:background 0.15s;
+}
+.icon-btn:active{background:rgba(255,255,255,0.22);}
+
+/* Week nav strip */
+.week-strip{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 20px 14px;
+}
+.week-strip-label{
+  font-family:'Manrope',sans-serif;font-weight:700;font-size:13px;
+  color:rgba(255,255,255,0.9);letter-spacing:0.04em;
+}
+.week-arrow{
+  background:rgba(255,255,255,0.15);border:none;border-radius:50%;
+  width:30px;height:30px;display:flex;align-items:center;justify-content:center;
+  color:white;font-size:16px;cursor:pointer;transition:background 0.15s;
+}
+.week-arrow:active{background:rgba(255,255,255,0.28);}
+.week-dots{display:flex;gap:5px;}
+.week-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.25);transition:all 0.2s;}
+.week-dot.active{background:white;width:18px;border-radius:3px;}
+
+/* ── Scroll Area ── */
+.scroll{flex:1;overflow-y:auto;padding:16px 16px calc(80px + env(safe-area-inset-bottom,0));-webkit-overflow-scrolling:touch;}
+.scroll::-webkit-scrollbar{display:none;}
+
+/* ── Summary Cards ── */
+.summary-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.summary-card{
+  background:white;border-radius:var(--radius);padding:14px;
+  box-shadow:var(--shadow);border:1px solid var(--outline);
+  position:relative;overflow:hidden;
+}
+.summary-card::after{
+  content:'';position:absolute;top:-20px;right:-20px;
+  width:70px;height:70px;border-radius:50%;opacity:0.12;
+}
+.sc-cardio::after{background:var(--cardio-d);}
+.sc-cal::after{background:var(--cal-d);}
+.sc-prot::after{background:var(--prot-d);}
+.sc-steps::after{background:var(--steps-d);}
+.summary-label{font-family:'Manrope',sans-serif;font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:4px;}
+.summary-val{font-family:'Manrope',sans-serif;font-size:22px;font-weight:800;color:var(--text);line-height:1;}
+.summary-unit{font-size:11px;color:var(--text-3);margin-top:3px;}
+.summary-bar{height:3px;background:var(--surface-3);border-radius:2px;margin-top:8px;overflow:hidden;}
+.summary-bar-fill{height:100%;border-radius:2px;transition:width 0.5s ease;}
+
+/* ── Section Header ── */
+.section-hd{
+  display:flex;align-items:center;justify-content:space-between;
+  margin:16px 0 8px;
+}
+.section-hd h2{
+  font-family:'Manrope',sans-serif;font-size:12px;font-weight:700;
+  letter-spacing:0.08em;text-transform:uppercase;color:var(--text-2);
+}
+.section-badge{
+  font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;
+  background:var(--surface-3);color:var(--text-3);
+}
+
+/* ── Day Cards ── */
+.day-card{
+  background:white;border-radius:var(--radius);margin-bottom:8px;
+  box-shadow:var(--shadow);border:1px solid var(--outline);
+  overflow:hidden;transition:box-shadow 0.2s;
+}
+.day-card.expanded{box-shadow:var(--shadow-lg);}
+.day-header{
+  display:flex;align-items:center;padding:12px 16px;gap:12px;
+  cursor:pointer;user-select:none;
+}
+.day-pill{
+  width:44px;height:44px;border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.day-name{font-family:'Manrope',sans-serif;font-size:9px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;}
+.day-date{font-size:18px;font-weight:700;font-family:'Manrope',sans-serif;line-height:1;}
+.day-info{flex:1;}
+.day-title{font-family:'Manrope',sans-serif;font-size:14px;font-weight:700;color:var(--text);}
+.day-meta{font-size:11px;color:var(--text-3);margin-top:2px;}
+.day-chips{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;}
+.chip{
+  font-family:'Manrope',sans-serif;font-size:9px;font-weight:700;
+  letter-spacing:0.05em;text-transform:uppercase;
+  padding:3px 8px;border-radius:20px;
+}
+.chip-trained{background:var(--trained);color:#3a6e30;}
+.chip-rest{background:var(--rest);color:#8a7550;}
+.day-chevron{color:var(--text-3);font-size:18px;transition:transform 0.25s;}
+.day-card.expanded .day-chevron{transform:rotate(180deg);}
+
+/* Day body (expanded) */
+.day-body{display:none;padding:0 16px 16px;}
+.day-card.expanded .day-body{display:block;}
+
+/* Input groups */
+.input-group-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.input-group-row.three{grid-template-columns:1fr 1fr 1fr;}
+.input-group-row.solo{grid-template-columns:1fr;}
+.input-wrap{position:relative;}
+.input-label{
+  font-family:'Manrope',sans-serif;font-size:9px;font-weight:700;
+  letter-spacing:0.08em;text-transform:uppercase;
+  color:var(--text-3);margin-bottom:4px;display:block;
+}
+.input-field{
+  width:100%;height:44px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--outline);background:var(--surface-2);
+  font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;
+  color:var(--text);padding:0 12px;outline:none;
+  transition:border-color 0.15s,background 0.15s;
+  -webkit-appearance:none;
+}
+.input-field:focus{border-color:var(--sage-light);background:white;}
+.input-field.cardio-bg{background:#f2f8f0;}
+.input-field.cardio-bg:focus{border-color:var(--cardio-d);}
+.input-field.cal-bg{background:#f0f6f7;}
+.input-field.cal-bg:focus{border-color:var(--cal-d);}
+.input-field.prot-bg{background:#fef6f2;}
+.input-field.prot-bg:focus{border-color:var(--prot-d);}
+.input-field.steps-bg{background:#f5f3ff;}
+.input-field.steps-bg:focus{border-color:var(--steps-d);}
+.input-field.meas-bg{background:#fffbf5;}
+.input-field.meas-bg:focus{border-color:var(--meas-d);}
+.input-field.readonly{color:var(--text-3);background:var(--surface-3);font-style:italic;}
+select.input-field{cursor:pointer;}
+select.input-field.session-trained{background:#eef8e6;border-color:var(--cardio-d);color:#3a6e30;font-weight:600;}
+select.input-field.session-rest{background:#fffbf5;color:var(--text-3);}
+
+/* Group label */
+.group-label{
+  font-family:'Manrope',sans-serif;font-size:9px;font-weight:700;
+  letter-spacing:0.1em;text-transform:uppercase;
+  padding:3px 8px;border-radius:4px;margin:10px 0 6px;display:inline-block;
+}
+.gl-cardio{background:var(--cardio);color:#3a6e30;}
+.gl-cal{background:var(--cal);color:#2d5e62;}
+.gl-prot{background:var(--prot);color:#8c4a2f;}
+.gl-steps{background:var(--steps);color:#3d3580;}
+.gl-meas{background:var(--meas);color:#7a5e2a;}
+
+/* Divider */
+.divider{height:1px;background:var(--outline);margin:10px 0;}
+
+/* ── Weekly Targets Card ── */
+.targets-card{
+  background:white;border-radius:var(--radius);padding:16px;
+  box-shadow:var(--shadow);border:1px solid var(--outline);margin-bottom:14px;
+}
+.targets-card h3{
+  font-family:'Manrope',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:0.08em;text-transform:uppercase;color:var(--text-2);margin-bottom:12px;
+}
+.targets-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.target-item{text-align:center;padding:10px 6px;border-radius:var(--radius-sm);background:var(--surface-2);}
+.target-item-val{font-family:'Manrope',sans-serif;font-size:17px;font-weight:800;color:var(--text);}
+.target-item-lbl{font-size:9px;color:var(--text-3);margin-top:2px;font-weight:500;}
+
+/* ── Avg Row ── */
+.avg-card{
+  background:var(--avg);border-radius:var(--radius);padding:14px 16px;
+  margin-top:8px;
+}
+.avg-card h3{font-family:'Manrope',sans-serif;font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.7);margin-bottom:10px;}
+.avg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.avg-item{text-align:center;}
+.avg-val{font-family:'Manrope',sans-serif;font-size:16px;font-weight:800;color:white;}
+.avg-lbl{font-size:9px;color:rgba(255,255,255,0.65);margin-top:2px;}
+
+/* ── Bottom Nav ── */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  background:white;border-top:1px solid var(--outline);
+  display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom,0));
+  z-index:100;box-shadow:0 -4px 20px rgba(0,0,0,0.06);
+}
+.nav-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  gap:3px;cursor:pointer;padding:4px;
+  font-family:'Manrope',sans-serif;font-size:9px;font-weight:700;
+  letter-spacing:0.05em;text-transform:uppercase;color:var(--text-3);
+  transition:color 0.15s;border:none;background:none;
+}
+.nav-item.active{color:var(--sage);}
+.nav-icon{font-size:22px;line-height:1;}
+
+/* ── Views ── */
+.view{display:none;}
+.view.active{display:block;}
+
+/* ── Progress View ── */
+.progress-card{
+  background:white;border-radius:var(--radius);padding:16px;
+  box-shadow:var(--shadow);border:1px solid var(--outline);margin-bottom:12px;
+}
+.progress-card h3{
+  font-family:'Manrope',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:0.08em;text-transform:uppercase;color:var(--text-2);margin-bottom:14px;
+}
+.sparkline{display:flex;align-items:flex-end;gap:3px;height:48px;}
+.spark-bar{flex:1;border-radius:3px 3px 0 0;min-height:4px;transition:height 0.4s ease;}
+.spark-bar.cardio-bar{background:var(--cardio-d);}
+.spark-bar.cal-bar{background:var(--cal-d);}
+.spark-bar.steps-bar{background:var(--steps-d);}
+
+/* ── Measurements View ── */
+.meas-month-card{
+  background:white;border-radius:var(--radius);padding:16px;
+  box-shadow:var(--shadow);border:1px solid var(--outline);margin-bottom:12px;
+}
+.meas-month-card h3{
+  font-family:'Manrope',sans-serif;font-size:12px;font-weight:700;color:var(--text);margin-bottom:12px;
+}
+.meas-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.meas-item{padding:12px;background:var(--meas);border-radius:var(--radius-sm);}
+.meas-item-lbl{font-family:'Manrope',sans-serif;font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-3);}
+.meas-item-val{font-family:'Manrope',sans-serif;font-size:20px;font-weight:800;color:var(--text);margin-top:2px;}
+.meas-item-unit{font-size:10px;color:var(--text-3);}
+
+/* Toast */
+.toast{
+  position:fixed;top:calc(env(safe-area-inset-top,0) + 80px);left:50%;transform:translateX(-50%);
+  background:var(--text);color:white;padding:10px 18px;border-radius:20px;
+  font-family:'Manrope',sans-serif;font-size:12px;font-weight:600;
+  opacity:0;transition:opacity 0.3s;z-index:999;white-space:nowrap;pointer-events:none;
+}
+.toast.show{opacity:1;}
+
+/* Day color themes */
+.day-pill-mon{background:var(--sage-pale);} .day-name-mon,.day-date-mon{color:var(--sage);}
+.day-pill-tue{background:#e8f0fe;} .day-name-tue,.day-date-tue{color:#3c5fc2;}
+.day-pill-wed{background:var(--cardio);} .day-name-wed,.day-date-wed{color:#3a6e30;}
+.day-pill-thu{background:var(--prot);} .day-name-thu,.day-date-thu{color:#8c4a2f;}
+.day-pill-fri{background:var(--cal);} .day-name-fri,.day-date-fri{color:#2d5e62;}
+.day-pill-sat{background:var(--meas);} .day-name-sat,.day-date-sat{color:#7a5e2a;}
+.day-pill-sun{background:var(--steps);} .day-name-sun,.day-date-sun{color:#3d3580;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="topbar h1" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:18px;color:white;letter-spacing:-0.02em;">GymTrack</div>
+        <div class="topbar-sub" id="topbar-sub">Week 1 · 04 May 2026</div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" onclick="saveAll()" title="Save">💾</button>
+        <button class="icon-btn" onclick="showToast('All data saved!')" title="More">⋯</button>
+      </div>
+    </div>
+    <div class="week-strip">
+      <button class="week-arrow" onclick="changeWeek(-1)">‹</button>
+      <div style="text-align:center">
+        <div class="week-strip-label" id="week-label">Week 1 of 52</div>
+        <div class="week-dots" id="week-dots" style="justify-content:center;margin-top:4px;display:flex;"></div>
+      </div>
+      <button class="week-arrow" onclick="changeWeek(1)">›</button>
+    </div>
+  </div>
+
+  <!-- Scroll Content -->
+  <div class="scroll">
+
+    <!-- Tracker View -->
+    <div class="view active" id="view-tracker">
+
+      <!-- Summary Cards -->
+      <div class="summary-row">
+        <div class="summary-card sc-cardio">
+          <div class="summary-label">Cardio</div>
+          <div class="summary-val" id="sum-cardio">—</div>
+          <div class="summary-unit">kcal this week</div>
+          <div class="summary-bar"><div class="summary-bar-fill" id="bar-cardio" style="background:var(--cardio-d);width:0%"></div></div>
+        </div>
+        <div class="summary-card sc-cal">
+          <div class="summary-label">Avg Calories</div>
+          <div class="summary-val" id="sum-cal">—</div>
+          <div class="summary-unit">kcal / day</div>
+          <div class="summary-bar"><div class="summary-bar-fill" id="bar-cal" style="background:var(--cal-d);width:0%"></div></div>
+        </div>
+        <div class="summary-card sc-prot">
+          <div class="summary-label">Avg Protein</div>
+          <div class="summary-val" id="sum-prot">—</div>
+          <div class="summary-unit">g / day</div>
+          <div class="summary-bar"><div class="summary-bar-fill" id="bar-prot" style="background:var(--prot-d);width:0%"></div></div>
+        </div>
+        <div class="summary-card sc-steps">
+          <div class="summary-label">Avg Steps</div>
+          <div class="summary-val" id="sum-steps">—</div>
+          <div class="summary-unit">steps / day</div>
+          <div class="summary-bar"><div class="summary-bar-fill" id="bar-steps" style="background:var(--steps-d);width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- Weekly Targets -->
+      <div class="targets-card" id="targets-card">
+        <h3>Weekly Targets</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label class="input-label">Sessions</label>
+            <input type="number" class="input-field cardio-bg" id="wk-sessions" placeholder="e.g. 3" min="0" max="7" oninput="saveTargets();updateSummary()"/>
+          </div>
+          <div>
+            <label class="input-label">Cardio (kcal)</label>
+            <input type="number" class="input-field cardio-bg" id="wk-cardio-target" placeholder="e.g. 900" oninput="saveTargets();updateSummary()"/>
+          </div>
+          <div>
+            <label class="input-label">Steps Target</label>
+            <input type="number" class="input-field steps-bg" id="wk-steps-target" placeholder="e.g. 8000" oninput="saveTargets();updateSummary()"/>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label class="input-label">Cal Target (kcal)</label>
+            <input type="number" class="input-field cal-bg" id="wk-cal-target" placeholder="e.g. 1850" oninput="saveTargets();updateSummary()"/>
+          </div>
+          <div>
+            <label class="input-label">Protein Target (g)</label>
+            <input type="number" class="input-field prot-bg" id="wk-prot-target" placeholder="e.g. 150" oninput="saveTargets();updateSummary()"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Day Cards -->
+      <div class="section-hd">
+        <h2>Daily Log</h2>
+        <span class="section-badge" id="sessions-badge">0 sessions</span>
+      </div>
+      <div id="day-cards"></div>
+
+      <!-- Avg Summary -->
+      <div class="avg-card">
+        <h3>Weekly Average</h3>
+        <div class="avg-grid">
+          <div class="avg-item"><div class="avg-val" id="avg-weight">—</div><div class="avg-lbl">Avg Weight</div></div>
+          <div class="avg-item"><div class="avg-val" id="avg-cal">—</div><div class="avg-lbl">Avg Cal</div></div>
+          <div class="avg-item"><div class="avg-val" id="avg-prot">—</div><div class="avg-lbl">Avg Protein</div></div>
+          <div class="avg-item"><div class="avg-val" id="avg-cardio">—</div><div class="avg-lbl">Total Cardio</div></div>
+          <div class="avg-item"><div class="avg-val" id="avg-steps">—</div><div class="avg-lbl">Avg Steps</div></div>
+          <div class="avg-item"><div class="avg-val" id="avg-sessions">—</div><div class="avg-lbl">Sessions</div></div>
+        </div>
+      </div>
+
+    </div><!-- /view-tracker -->
+
+    <!-- Progress View -->
+    <div class="view" id="view-progress">
+      <div class="section-hd"><h2>Progress Charts</h2></div>
+      <div class="progress-card">
+        <h3>Weekly Cardio (kcal)</h3>
+        <div class="sparkline" id="spark-cardio"></div>
+      </div>
+      <div class="progress-card">
+        <h3>Avg Daily Calories</h3>
+        <div class="sparkline" id="spark-cal"></div>
+      </div>
+      <div class="progress-card">
+        <h3>Avg Daily Steps</h3>
+        <div class="sparkline" id="spark-steps"></div>
+      </div>
+      <div class="progress-card">
+        <h3>Weight Trend</h3>
+        <div class="sparkline" id="spark-weight"></div>
+      </div>
+    </div>
+
+    <!-- Measurements View -->
+    <div class="view" id="view-meas">
+      <div class="section-hd"><h2>Measurements</h2><span class="section-badge">Every 4 weeks</span></div>
+      <div id="meas-cards"></div>
+    </div>
+
+  </div><!-- /scroll -->
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <button class="nav-item active" id="nav-tracker" onclick="switchView('tracker')">
+      <span class="nav-icon">📋</span>Tracker
+    </button>
+    <button class="nav-item" id="nav-progress" onclick="switchView('progress')">
+      <span class="nav-icon">📈</span>Progress
+    </button>
+    <button class="nav-item" id="nav-meas" onclick="switchView('meas')">
+      <span class="nav-icon">📏</span>Measure
+    </button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Data ────────────────────────────────────────────────────────────────────
+const WEEKS = 52;
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const START = new Date(2026, 4, 4); // 4 May 2026
+
+const DAY_THEMES = {
+  Mon:{pill:'day-pill-mon',name:'day-name-mon',date:'day-date-mon'},
+  Tue:{pill:'day-pill-tue',name:'day-name-tue',date:'day-date-tue'},
+  Wed:{pill:'day-pill-wed',name:'day-name-wed',date:'day-date-wed'},
+  Thu:{pill:'day-pill-thu',name:'day-name-thu',date:'day-date-thu'},
+  Fri:{pill:'day-pill-fri',name:'day-name-fri',date:'day-date-fri'},
+  Sat:{pill:'day-pill-sat',name:'day-name-sat',date:'day-date-sat'},
+  Sun:{pill:'day-pill-sun',name:'day-name-sun',date:'day-date-sun'},
+};
+
+let currentWeek = 1;
+
+function getKey(week, day, field){ return `w${week}_${day}_${field}`; }
+function getTargetKey(week, field){ return `w${week}_target_${field}`; }
+
+function load(key, def=''){ return localStorage.getItem(key) ?? def; }
+function save(key, val){ localStorage.setItem(key, val); }
+
+function getWeekDate(week, dayIdx){
+  const d = new Date(START);
+  d.setDate(d.getDate() + (week-1)*7 + dayIdx);
+  return d;
+}
+
+function fmtDate(d){
+  return d.toLocaleDateString('en-AU',{day:'2-digit',month:'short'});
+}
+function fmtShort(d){ return String(d.getDate()).padStart(2,'0'); }
+function fmtMonth(d){ return d.toLocaleDateString('en-AU',{month:'short'}); }
+
+// ── Week Dots ──────────────────────────────────────────────────────────────
+function renderDots(){
+  const c = document.getElementById('week-dots');
+  c.innerHTML = '';
+  const total = Math.min(WEEKS, 13);
+  const block = Math.floor((currentWeek-1)/total);
+  for(let i=0;i<total;i++){
+    const d = document.createElement('div');
+    const wk = block*total + i + 1;
+    d.className = 'week-dot' + (wk===currentWeek?' active':'');
+    c.appendChild(d);
+  }
+}
+
+// ── Day Cards ──────────────────────────────────────────────────────────────
+function renderDayCards(){
+  const container = document.getElementById('day-cards');
+  container.innerHTML = '';
+  const showMeas = (currentWeek % 4 === 1);
+
+  DAYS.forEach((day, i) => {
+    const date = getWeekDate(currentWeek, i);
+    const theme = DAY_THEMES[day];
+    const session = load(getKey(currentWeek, day, 'session'));
+    const weight  = load(getKey(currentWeek, day, 'weight'));
+    const cardio  = load(getKey(currentWeek, day, 'cardio'));
+    const cal     = load(getKey(currentWeek, day, 'cal'));
+    const prot    = load(getKey(currentWeek, day, 'prot'));
+    const steps   = load(getKey(currentWeek, day, 'steps'));
+
+    const chipHtml = session === 'Trained'
+      ? '<span class="chip chip-trained">Trained</span>'
+      : session === 'Rest'
+      ? '<span class="chip chip-rest">Rest</span>'
+      : '';
+
+    const metaParts = [];
+    if(weight) metaParts.push(`${weight}kg`);
+    if(cal) metaParts.push(`${Number(cal).toLocaleString()} kcal`);
+    if(steps) metaParts.push(`${Number(steps).toLocaleString()} steps`);
+
+    const measSection = showMeas ? `
+      <span class="group-label gl-meas">Measurements (cm)</span>
+      <div class="input-group-row">
+        <div><label class="input-label">Chest</label>
+          <input type="number" class="input-field meas-bg" placeholder="—" step="0.1"
+            value="${load(getKey(currentWeek,day,'chest'))}"
+            oninput="saveField(${currentWeek},'${day}','chest',this.value)"/></div>
+        <div><label class="input-label">Arm</label>
+          <input type="number" class="input-field meas-bg" placeholder="—" step="0.1"
+            value="${load(getKey(currentWeek,day,'arm'))}"
+            oninput="saveField(${currentWeek},'${day}','arm',this.value)"/></div>
+      </div>
+      <div class="input-group-row">
+        <div><label class="input-label">Thigh</label>
+          <input type="number" class="input-field meas-bg" placeholder="—" step="0.1"
+            value="${load(getKey(currentWeek,day,'thigh'))}"
+            oninput="saveField(${currentWeek},'${day}','thigh',this.value)"/></div>
+        <div><label class="input-label">Waist</label>
+          <input type="number" class="input-field meas-bg" placeholder="—" step="0.1"
+            value="${load(getKey(currentWeek,day,'waist'))}"
+            oninput="saveField(${currentWeek},'${day}','waist',this.value)"/></div>
+      </div>` : '';
+
+    const card = document.createElement('div');
+    card.className = 'day-card';
+    card.id = `card-${day}`;
+    card.innerHTML = `
+      <div class="day-header" onclick="toggleCard('${day}')">
+        <div class="day-pill ${theme.pill}">
+          <span class="day-name ${theme.name}">${day}</span>
+          <span class="day-date ${theme.date}">${fmtShort(date)}</span>
+        </div>
+        <div class="day-info">
+          <div class="day-title">${day}  <span style="font-weight:400;color:var(--text-3);font-size:12px">${fmtDate(date)}</span></div>
+          ${metaParts.length ? `<div class="day-meta">${metaParts.join(' · ')}</div>` : '<div class="day-meta" style="color:var(--text-3)">Tap to log</div>'}
+          <div class="day-chips">${chipHtml}</div>
+        </div>
+        <span class="day-chevron">⌄</span>
+      </div>
+      <div class="day-body">
+        <div class="input-group-row">
+          <div>
+            <label class="input-label">Session</label>
+            <select class="input-field ${session==='Trained'?'session-trained':'session-rest'}"
+              onchange="saveField(${currentWeek},'${day}','session',this.value);this.className='input-field '+(this.value==='Trained'?'session-trained':'session-rest');updateSummary();renderDayCards();">
+              <option value="">—</option>
+              <option value="Trained" ${session==='Trained'?'selected':''}>Trained</option>
+              <option value="Rest" ${session==='Rest'?'selected':''}>Rest</option>
+            </select>
+          </div>
+          <div>
+            <label class="input-label">Weight (kg)</label>
+            <input type="number" class="input-field" placeholder="—" step="0.1"
+              value="${weight}"
+              oninput="saveField(${currentWeek},'${day}','weight',this.value);updateSummary()"/>
+          </div>
+        </div>
+        <span class="group-label gl-cardio">Cardio</span>
+        <div class="input-group-row solo">
+          <div><label class="input-label">Actual (kcal)</label>
+            <input type="number" class="input-field cardio-bg" placeholder="—"
+              value="${cardio}"
+              oninput="saveField(${currentWeek},'${day}','cardio',this.value);updateSummary()"/></div>
+        </div>
+        <span class="group-label gl-cal">Calories</span>
+        <div class="input-group-row">
+          <div><label class="input-label">Actual (kcal)</label>
+            <input type="number" class="input-field cal-bg" placeholder="—"
+              value="${cal}"
+              oninput="saveField(${currentWeek},'${day}','cal',this.value);updateSummary()"/></div>
+          <div><label class="input-label">Target (kcal)</label>
+            <input type="number" class="input-field readonly" placeholder="—" readonly
+              value="${load(getTargetKey(currentWeek,'cal'))}"/></div>
+        </div>
+        <span class="group-label gl-prot">Protein</span>
+        <div class="input-group-row">
+          <div><label class="input-label">Actual (g)</label>
+            <input type="number" class="input-field prot-bg" placeholder="—"
+              value="${prot}"
+              oninput="saveField(${currentWeek},'${day}','prot',this.value);updateSummary()"/></div>
+          <div><label class="input-label">Target (g)</label>
+            <input type="number" class="input-field readonly" placeholder="—" readonly
+              value="${load(getTargetKey(currentWeek,'prot'))}"/></div>
+        </div>
+        <span class="group-label gl-steps">Steps</span>
+        <div class="input-group-row">
+          <div><label class="input-label">Actual</label>
+            <input type="number" class="input-field steps-bg" placeholder="—"
+              value="${steps}"
+              oninput="saveField(${currentWeek},'${day}','steps',this.value);updateSummary()"/></div>
+          <div><label class="input-label">Target</label>
+            <input type="number" class="input-field readonly" placeholder="—" readonly
+              value="${load(getTargetKey(currentWeek,'steps'))}"/></div>
+        </div>
+        ${measSection}
+      </div>`;
+    container.appendChild(card);
+  });
+}
+
+function toggleCard(day){
+  const card = document.getElementById(`card-${day}`);
+  const wasOpen = card.classList.contains('expanded');
+  document.querySelectorAll('.day-card.expanded').forEach(c=>c.classList.remove('expanded'));
+  if(!wasOpen) card.classList.add('expanded');
+}
+
+// ── Save ───────────────────────────────────────────────────────────────────
+function saveField(week, day, field, val){
+  save(getKey(week, day, field), val);
+}
+
+function saveTargets(){
+  const w = currentWeek;
+  save(getTargetKey(w,'sessions'), document.getElementById('wk-sessions').value);
+  save(getTargetKey(w,'cardio'),   document.getElementById('wk-cardio-target').value);
+  save(getTargetKey(w,'steps'),    document.getElementById('wk-steps-target').value);
+  save(getTargetKey(w,'cal'),      document.getElementById('wk-cal-target').value);
+  save(getTargetKey(w,'prot'),     document.getElementById('wk-prot-target').value);
+}
+
+function saveAll(){ saveTargets(); showToast('Saved!'); }
+
+// ── Summary ────────────────────────────────────────────────────────────────
+function avg(vals){ const n=vals.filter(v=>v!==''&&!isNaN(v)).map(Number); return n.length?n.reduce((a,b)=>a+b)/n.length:null; }
+function sum(vals){ return vals.filter(v=>v!==''&&!isNaN(v)).map(Number).reduce((a,b)=>a+b,0); }
+function fmt(v,d=0){ return v!==null?v.toFixed(d):'—'; }
+
+function updateSummary(){
+  const w = currentWeek;
+  const weights=[], cals=[], prots=[], steps=[], cardios=[];
+  let sessions=0;
+  DAYS.forEach(day=>{
+    const s = load(getKey(w,day,'session'));
+    if(s==='Trained') sessions++;
+    const wt=load(getKey(w,day,'weight')); if(wt) weights.push(Number(wt));
+    const ca=load(getKey(w,day,'cal'));    if(ca) cals.push(Number(ca));
+    const pr=load(getKey(w,day,'prot'));   if(pr) prots.push(Number(pr));
+    const st=load(getKey(w,day,'steps'));  if(st) steps.push(Number(st));
+    const cd=load(getKey(w,day,'cardio')); if(cd) cardios.push(Number(cd));
+  });
+
+  const avgW  = weights.length  ? weights.reduce((a,b)=>a+b)/weights.length  : null;
+  const avgC  = cals.length     ? cals.reduce((a,b)=>a+b)/cals.length        : null;
+  const avgP  = prots.length    ? prots.reduce((a,b)=>a+b)/prots.length      : null;
+  const avgSt = steps.length    ? steps.reduce((a,b)=>a+b)/steps.length      : null;
+  const totCd = cardios.reduce((a,b)=>a+b,0);
+  const cardioTarget = Number(load(getTargetKey(w,'cardio'))) || 0;
+  const calTarget    = Number(load(getTargetKey(w,'cal')))    || 0;
+  const protTarget   = Number(load(getTargetKey(w,'prot')))   || 150;
+  const stepsTarget  = Number(load(getTargetKey(w,'steps')))  || 8000;
+  const sessTarget   = Number(load(getTargetKey(w,'sessions'))) || 5;
+
+  // Summary cards
+  document.getElementById('sum-cardio').textContent = totCd ? Math.round(totCd).toLocaleString() : '—';
+  document.getElementById('sum-cal').textContent    = avgC  ? Math.round(avgC).toLocaleString()  : '—';
+  document.getElementById('sum-prot').textContent   = avgP  ? Math.round(avgP) : '—';
+  document.getElementById('sum-steps').textContent  = avgSt ? Math.round(avgSt).toLocaleString() : '—';
+
+  document.getElementById('bar-cardio').style.width = cardioTarget ? Math.min(100,totCd/cardioTarget*100)+'%' : '0%';
+  document.getElementById('bar-cal').style.width    = calTarget    ? Math.min(100,(avgC||0)/calTarget*100)+'%'  : '0%';
+  document.getElementById('bar-prot').style.width   = protTarget   ? Math.min(100,(avgP||0)/protTarget*100)+'%' : '0%';
+  document.getElementById('bar-steps').style.width  = stepsTarget  ? Math.min(100,(avgSt||0)/stepsTarget*100)+'%' : '0%';
+
+  // Avg row
+  document.getElementById('avg-weight').textContent   = avgW  ? avgW.toFixed(1)            : '—';
+  document.getElementById('avg-cal').textContent      = avgC  ? Math.round(avgC).toLocaleString() : '—';
+  document.getElementById('avg-prot').textContent     = avgP  ? Math.round(avgP)+'g'        : '—';
+  document.getElementById('avg-cardio').textContent   = totCd ? totCd.toLocaleString()+'kcal' : '—';
+  document.getElementById('avg-steps').textContent    = avgSt ? Math.round(avgSt).toLocaleString() : '—';
+  document.getElementById('avg-sessions').textContent = `${sessions}/${sessTarget}`;
+
+  // Badge
+  document.getElementById('sessions-badge').textContent = `${sessions} sessions`;
+}
+
+// ── Week Change ────────────────────────────────────────────────────────────
+function changeWeek(dir){
+  const next = currentWeek + dir;
+  if(next<1||next>WEEKS) return;
+  currentWeek = next;
+  renderWeek();
+}
+
+function renderWeek(){
+  const startDate = getWeekDate(currentWeek, 0);
+  document.getElementById('topbar-sub').textContent = `Week ${currentWeek} · ${fmtDate(startDate)}`;
+  document.getElementById('week-label').textContent = `Week ${currentWeek} of ${WEEKS}`;
+  renderDots();
+  loadTargetInputs();
+  renderDayCards();
+  updateSummary();
+  renderMeasCards();
+  renderProgressCharts();
+}
+
+function loadTargetInputs(){
+  const w = currentWeek;
+  document.getElementById('wk-sessions').value      = load(getTargetKey(w,'sessions'));
+  document.getElementById('wk-cardio-target').value = load(getTargetKey(w,'cardio'));
+  document.getElementById('wk-steps-target').value  = load(getTargetKey(w,'steps'));
+  document.getElementById('wk-cal-target').value    = load(getTargetKey(w,'cal'));
+  document.getElementById('wk-prot-target').value   = load(getTargetKey(w,'prot'));
+}
+
+// ── Progress Charts ────────────────────────────────────────────────────────
+function renderProgressCharts(){
+  const MAX_BARS = 12;
+  const wStart = Math.max(1, currentWeek - MAX_BARS + 1);
+
+  const cardioData=[], calData=[], stepsData=[], weightData=[];
+  for(let w=wStart;w<=currentWeek;w++){
+    let cd=0,cals=[],sts=[],wts=[];
+    DAYS.forEach(day=>{
+      const c=load(getKey(w,day,'cardio')); if(c) cd+=Number(c);
+      const ca=load(getKey(w,day,'cal'));   if(ca) cals.push(Number(ca));
+      const s=load(getKey(w,day,'steps'));  if(s)  sts.push(Number(s));
+      const wt=load(getKey(w,day,'weight'));if(wt) wts.push(Number(wt));
+    });
+    cardioData.push(cd);
+    calData.push(cals.length?cals.reduce((a,b)=>a+b)/cals.length:0);
+    stepsData.push(sts.length?sts.reduce((a,b)=>a+b)/sts.length:0);
+    weightData.push(wts.length?wts.reduce((a,b)=>a+b)/wts.length:0);
+  }
+
+  function renderSpark(id, data, cls){
+    const el=document.getElementById(id); el.innerHTML='';
+    const max=Math.max(...data,1);
+    data.forEach(v=>{
+      const b=document.createElement('div');
+      b.className=`spark-bar ${cls}`;
+      b.style.height=Math.max(4,Math.round(v/max*100))+'%';
+      el.appendChild(b);
+    });
+  }
+  renderSpark('spark-cardio', cardioData, 'cardio-bar');
+  renderSpark('spark-cal',    calData,    'cal-bar');
+  renderSpark('spark-steps',  stepsData,  'steps-bar');
+  renderSpark('spark-weight', weightData, 'cal-bar');
+}
+
+// ── Measurements ───────────────────────────────────────────────────────────
+function renderMeasCards(){
+  const container = document.getElementById('meas-cards');
+  container.innerHTML='';
+  const measWeeks = [];
+  for(let w=1;w<=WEEKS;w++){ if(w%4===1) measWeeks.push(w); }
+
+  measWeeks.forEach(w=>{
+    const startDate = getWeekDate(w, 0);
+    const card = document.createElement('div');
+    card.className='meas-month-card';
+    let measHtml='<div class="meas-row">';
+    ['Chest','Arm','Thigh','Waist'].forEach(m=>{
+      const key=getKey(w,'Mon',m.toLowerCase());
+      measHtml+=`
+        <div class="meas-item">
+          <div class="meas-item-lbl">${m}</div>
+          <div style="display:flex;align-items:baseline;gap:4px">
+            <input type="number" step="0.1" placeholder="—"
+              style="width:70px;border:none;background:transparent;font-family:'Manrope',sans-serif;font-size:20px;font-weight:800;color:var(--text);outline:none;"
+              value="${load(key)}"
+              oninput="saveField(${w},'Mon','${m.toLowerCase()}',this.value)"/>
+            <span class="meas-item-unit">cm</span>
+          </div>
+        </div>`;
+    });
+    measHtml+='</div>';
+    card.innerHTML=`<h3>Week ${w} · ${fmtDate(startDate)}</h3>${measHtml}`;
+    container.appendChild(card);
+  });
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function switchView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`view-${name}`).classList.add('active');
+  document.getElementById(`nav-${name}`).classList.add('active');
+  document.querySelector('.scroll').scrollTop=0;
+  if(name==='progress') renderProgressCharts();
+  if(name==='meas') renderMeasCards();
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+renderWeek();
+</script>
+</body>
+</html>
